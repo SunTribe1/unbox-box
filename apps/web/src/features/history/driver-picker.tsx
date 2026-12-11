@@ -47,7 +47,8 @@ export function DriverPicker({
         <Button
           variant="outline"
           className="w-full justify-between"
-          aria-label={side ? `Driver ${side.toUpperCase()}` : 'Driver'}
+          // The name starts with the role and keeps the visible driver name (WCAG 2.5.3).
+          aria-label={`${side ? `Driver ${side.toUpperCase()}` : 'Driver'}: ${current?.name ?? 'none'}`}
         >
           <span className="flex min-w-0 items-center gap-2">
             {side && <DuelDot side={side} />}

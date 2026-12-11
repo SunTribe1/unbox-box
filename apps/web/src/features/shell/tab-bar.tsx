@@ -67,7 +67,10 @@ export function TabBar() {
         })}
         <button
           type="button"
-          aria-label={current ? `${current.label} (more sections)` : 'More sections'}
+          // Starts with the visible short label so voice users can say it (WCAG 2.5.3).
+          aria-label={
+            current ? `${current.short}: ${current.label}, more sections` : 'More sections'
+          }
           aria-haspopup="dialog"
           aria-current={inRest ? 'page' : undefined}
           onClick={() => setMore(true)}
