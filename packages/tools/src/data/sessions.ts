@@ -156,9 +156,12 @@ function stripSpans(raw: string, spans: Span[]): string {
     at = Math.max(at, span.end)
   }
   out += plain.slice(at)
-  const filler = /\b(?:at|in|from|during|for|of|the)\s*$/i
+  // Parts are trimmed before the test, so the pattern needs no trailing `\s*`. Each regex
+  // below is a single simple pass, which keeps long runs of spaces linear (no ReDoS).
+  const filler = /\b(?:at|in|from|during|for|of|the)$/i
   return out
-    .split(/\s{2,}|\s(?=[?!.,])/)
+    .split(/\s(?=[?!.,])/)
+    .flatMap((part) => part.split(/\s{2,}/))
     .map((part) => {
       let p = part.trim()
       while (filler.test(p)) p = p.replace(filler, '').trim()
@@ -166,8 +169,8 @@ function stripSpans(raw: string, spans: Span[]): string {
     })
     .filter(Boolean)
     .join(' ')
-    .replace(/\s+([?!.,])/g, '$1')
     .replace(/\s+/g, ' ')
+    .replace(/ (?=[?!.,])/g, '')
     .trim()
 }
 

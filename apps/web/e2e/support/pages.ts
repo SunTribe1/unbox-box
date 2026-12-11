@@ -45,24 +45,29 @@ export const VIEWPORTS = [
 
 /** Waits until entrance animations have finished, so contrast is measured at full opacity.
  *  Staggered lists (the circuit index) take longer than any fixed wait on a slow CI machine. */
+/** Motion renders an `initial` opacity of 0 as 0.001 (see framer-motion use-visual-state). */
+const HIDDEN_OPACITY = 0.001
+
 export async function settled(page: Page) {
   await expect
     .poll(
       () =>
-        page.evaluate(() => {
+        page.evaluate((hidden) => {
           // Endless animations (loading shimmers) never settle; entrances are finite.
           const running = document
             .getAnimations()
             .some((a) => a.playState === 'running' && a.effect?.getTiming().iterations !== Infinity)
-          // Motion writes opacity inline while it animates; anything between 0 and 1 is mid-fade.
+          // Motion writes opacity inline while it animates; anything between hidden and 1 is
+          // mid-fade. Since motion 15, a hidden element waiting for whileInView rests at 0.001,
+          // not 0 (so it counts as painted for FCP/LCP), which is not a fade.
           const fading = [...document.querySelectorAll<HTMLElement>('[style*="opacity"]')].some(
             (el) => {
               const o = Number(el.style.opacity)
-              return el.style.opacity !== '' && o > 0 && o < 1
+              return el.style.opacity !== '' && o > hidden && o < 1
             },
           )
           return running || fading
-        }),
+        }, HIDDEN_OPACITY),
       { timeout: 10_000, intervals: [100, 200, 400] },
     )
     .toBe(false)
