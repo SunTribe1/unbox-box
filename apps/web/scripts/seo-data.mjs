@@ -33,8 +33,14 @@ async function fetchJson(file) {
   throw lastError
 }
 
+// Session ids come from the fetched index and become folder names, so only plain slugs
+// (e.g. 2025-italian-grand-prix-r) are accepted: no dots, slashes or path tricks.
+const SESSION_ID = /^[a-z0-9]+(?:-[a-z0-9]+)*$/
+
 function write(file, data) {
   const out = new URL(file, OUT)
+  if (!out.href.startsWith(OUT.href))
+    throw new Error(`refusing to write outside .seo-data: ${file}`)
   mkdirSync(dirname(out.pathname), { recursive: true })
   writeFileSync(out, JSON.stringify(data))
 }
@@ -45,6 +51,9 @@ async function fetchSessions(sessions) {
   const queue = [...sessions]
   const worker = async () => {
     for (let s = queue.shift(); s; s = queue.shift()) {
+      if (typeof s.id !== 'string' || !SESSION_ID.test(s.id)) {
+        throw new Error(`unexpected session id in index.json: ${JSON.stringify(s.id)}`)
+      }
       const dir = `sessions/${s.id}`
       write(`${dir}/meta.json`, slimMeta(await fetchJson(`${dir}/meta.json`)))
       if (s.session === 'Race') {
